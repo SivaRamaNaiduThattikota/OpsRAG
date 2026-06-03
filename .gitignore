@@ -1,0 +1,41 @@
+# ===== Data (large + reproducible from SEDE SQL — never commit) =====
+data/
+*.csv
+*.parquet
+*.sqlite
+*.db
+
+# ===== Secrets / credentials =====
+.env
+*.key
+secrets.*
+
+# ===== Model weights / caches (large, re-downloadable) =====
+models/
+*.bin
+*.safetensors
+.cache/
+chroma_db/
+*.chroma
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== OS / editor junk =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ===== Logs =====
+*.log
+logs/
