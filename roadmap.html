@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>try{var _t=localStorage.getItem('ops-theme')||'glass';if(_t!=='light')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
+<title>OpsRAG · Roadmap — Incident Resolution Assistant</title>
+<meta name="description" content="Build roadmap for OpsRAG: a production RAG system that retrieves community-validated DevOps fixes and generates grounded answers for on-call engineers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235A4FCF'/%3E%3Cpath d='M7 22 L13 10 L19 18 L25 8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F5EF; --panel:#FFFFFF; --ink:#26252E; --muted:#6E6C7A; --faint:#9C99A6;
+  --line:#E7E3D8; --accent:#5A4FCF; --accent-2:#0E8C80; --amber:#B07514;
+  --shadow:0 1px 2px rgba(38,37,46,.04),0 8px 30px rgba(38,37,46,.06);
+  --radius:18px; --glass-blur:none; --panel-bd:#EDEAE0;
+  --grad:linear-gradient(135deg,#5A4FCF,#0E8C80);
+}
+[data-theme="dark"]{
+  --bg:#141319; --panel:#1D1C24; --ink:#ECEAF2; --muted:#A6A3B4; --faint:#6E6B7E;
+  --line:#2C2A36; --accent:#8B80FF; --accent-2:#3FD0BE; --amber:#E0A83C;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 40px rgba(0,0,0,.4); --panel-bd:#2C2A36;
+  --grad:linear-gradient(135deg,#8B80FF,#3FD0BE);
+}
+[data-theme="glass"]{
+  --bg:#0E1622; --panel:rgba(30,36,54,.55); --ink:#EEF1F8; --muted:#AEB6CC; --faint:#7C86A0;
+  --line:rgba(255,255,255,.10); --accent:#9AA0FF; --accent-2:#5FE6D4; --amber:#F0C05A;
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 16px 50px rgba(0,0,0,.45);
+  --glass-blur:saturate(160%) blur(16px); --panel-bd:rgba(255,255,255,.12);
+  --grad:linear-gradient(135deg,#9AA0FF,#5FE6D4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden; position:relative;
+}
+body::before{
+  content:""; position:fixed; inset:-30% -10% auto -10%; height:150%; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(50% 40% at 15% 12%,rgba(90,79,207,.16),transparent 60%),
+    radial-gradient(45% 45% at 85% 20%,rgba(14,140,128,.14),transparent 60%),
+    radial-gradient(50% 50% at 60% 90%,rgba(176,117,20,.10),transparent 60%);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+[data-theme="glass"] body::before,[data-theme="dark"] body::before{opacity:.9}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 26px}
+
+/* nav */
+nav.top{
+  position:sticky;top:0;z-index:50;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line);
+}
+nav.top .row{max-width:1080px;margin:0 auto;padding:14px 26px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.01em;font-size:1.05rem}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff;font-family:JetBrains Mono,monospace;font-size:.8rem;box-shadow:var(--shadow)}
+.brand small{color:var(--muted);font-weight:500;font-size:.8rem}
+.spacer{flex:1}
+.tag-live{font-size:.72rem;font-weight:600;color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.tbtn{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:38px;height:38px;border-radius:11px;font-size:1rem;display:grid;place-items:center;transition:transform .12s,box-shadow .12s;backdrop-filter:var(--glass-blur)}
+.tbtn:hover{box-shadow:var(--shadow)}
+.tbtn:active{transform:scale(.92)}
+
+/* hero */
+header.hero{padding:64px 0 30px;text-align:center}
+.eyebrow{display:inline-block;font-family:JetBrains Mono,monospace;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);margin-bottom:16px}
+h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(2.1rem,5vw,3.5rem);line-height:1.05;letter-spacing:-.02em}
+.lede{max-width:640px;margin:20px auto 0;color:var(--muted);font-size:1.12rem}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{font-size:.8rem;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:var(--panel);backdrop-filter:var(--glass-blur)}
+.chip b{color:var(--ink);font-weight:600}
+
+/* progress bar */
+.progress-card{margin:34px auto 0;max-width:760px}
+.pc-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.pc-head .t{font-weight:600}
+.pc-head .p{font-family:JetBrains Mono,monospace;color:var(--accent);font-weight:500}
+.track{height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;border:1px solid var(--line)}
+.track>div{height:100%;width:12%;background:var(--grad);border-radius:999px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.weeks{margin-top:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wk{text-align:center;font-size:.76rem;color:var(--faint);padding:8px 4px;border-radius:11px;border:1px solid transparent}
+.wk b{display:block;font-family:JetBrains Mono,monospace;font-size:.86rem;color:var(--muted)}
+.wk.now{border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.wk.now b{color:var(--accent)}
+.wk.done b{color:var(--accent-2)}
+
+/* panels / sections */
+section{padding:44px 0;border-top:1px solid var(--line);margin-top:44px}
+section:first-of-type{border-top:none}
+.sec-label{font-family:JetBrains Mono,monospace;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+h2{font-family:Fraunces,serif;font-weight:600;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.01em;line-height:1.15}
+h2+p.intro{color:var(--muted);margin-top:12px;max-width:720px}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}
+@media(max-width:760px){.arch{grid-template-columns:1fr}}
+.flow{background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur)}
+.flow h3{font-family:Inter,sans-serif;font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.flow h3 .dot{width:9px;height:9px;border-radius:50%}
+.flow.off h3 .dot{background:var(--amber)}
+.flow.on h3 .dot{background:var(--accent-2)}
+.flow h3 small{font-weight:500;color:var(--faint);font-family:JetBrains Mono,monospace;font-size:.7rem;margin-left:auto}
+.step{position:relative;padding:11px 13px 11px 40px;border-radius:12px;background:color-mix(in srgb,var(--ink) 3%,transparent);margin-bottom:9px;font-size:.9rem}
+.step .n{position:absolute;left:11px;top:11px;width:20px;height:20px;border-radius:6px;background:var(--grad);color:#fff;font-family:JetBrains Mono,monospace;font-size:.7rem;display:grid;place-items:center;font-weight:600}
+.step b{font-weight:600}
+.step em{font-style:normal;color:var(--muted);font-size:.83rem}
+.arrow{text-align:center;color:var(--faint);font-size:.9rem;line-height:.5;margin:-3px 0 6px}
+.note{margin-top:12px;font-size:.8rem;color:var(--faint);border-top:1px dashed var(--line);padding-top:11px}
+
+/* phase cards */
+.phase{background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:0;box-shadow:var(--shadow);margin-top:18px;overflow:hidden;backdrop-filter:var(--glass-blur)}
+.ph-head{display:flex;align-items:center;gap:14px;padding:18px 22px;cursor:pointer;user-select:none}
+.ph-num{font-family:JetBrains Mono,monospace;font-weight:600;font-size:.8rem;color:#fff;background:var(--grad);padding:6px 11px;border-radius:9px;white-space:nowrap}
+.ph-title{font-weight:700;font-size:1.05rem;flex:1}
+.ph-title small{display:block;font-weight:500;font-size:.82rem;color:var(--muted);margin-top:2px}
+.ph-status{font-size:.72rem;font-weight:600;padding:4px 11px;border-radius:999px;white-space:nowrap}
+.st-prog{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.st-todo{color:var(--faint);background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line)}
+.st-done{color:var(--accent-2);background:color-mix(in srgb,var(--accent-2) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent-2) 35%,transparent)}
+.ph-body{padding:0 22px 20px 22px}
+.ph-body ul{list-style:none}
+.ph-body li{position:relative;padding:7px 0 7px 30px;font-size:.92rem;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.ph-body li:first-child{border-top:none}
+.ph-body li::before{content:"";position:absolute;left:2px;top:12px;width:16px;height:16px;border-radius:5px;border:1.6px solid var(--faint)}
+.ph-body li.done{color:var(--muted)}
+.ph-body li.done::before{background:var(--accent-2);border-color:var(--accent-2)}
+.ph-body li.done::after{content:"✓";position:absolute;left:5px;top:8px;color:#fff;font-size:.7rem;font-weight:700}
+.ph-body li.next{font-weight:600}
+.ph-body li.next::before{border-color:var(--accent);border-style:solid}
+.ph-body li .deliv{display:inline-block;margin-top:2px;font-size:.78rem;color:var(--accent-2);font-family:JetBrains Mono,monospace}
+
+/* stack table */
+.table-wrap{margin-top:22px;border:1px solid var(--panel-bd);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:var(--panel);backdrop-filter:var(--glass-blur)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:600;white-space:nowrap}
+td code{font-family:JetBrains Mono,monospace;font-size:.82rem;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:1px 6px;border-radius:5px}
+td .why{color:var(--muted);font-size:.83rem}
+
+/* callout */
+.callout{border-radius:var(--radius);padding:20px 22px;margin-top:22px;border:1px solid;position:relative;backdrop-filter:var(--glass-blur)}
+.callout .lbl{font-family:JetBrains Mono,monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:8px;display:block}
+.c-insight{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.c-insight .lbl{color:var(--accent)}
+.c-guard{background:color-mix(in srgb,var(--amber) 9%,var(--panel));border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
+.c-guard .lbl{color:var(--amber)}
+.callout ul{margin:8px 0 0 0;padding-left:20px}
+.callout li{margin:5px 0;font-size:.9rem}
+.callout .quote{margin-top:12px;font-style:italic;color:var(--muted);border-left:3px solid var(--accent);padding-left:13px;font-size:.9rem}
+
+.guard-grid{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.guard-grid span{font-size:.82rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--panel);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--amber) 60%,transparent)}
+
+/* metrics */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:22px}
+.metric{background:var(--panel);border:1px solid var(--panel-bd);border-radius:14px;padding:18px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur)}
+.metric .m-name{font-size:.82rem;color:var(--muted);font-weight:500}
+.metric .m-val{font-family:Fraunces,serif;font-size:1.5rem;font-weight:600;margin-top:6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.metric .m-tgt{font-size:.76rem;color:var(--faint);margin-top:4px;font-family:JetBrains Mono,monospace}
+
+footer{padding:44px 0 60px;text-align:center;color:var(--faint);font-size:.85rem;border-top:1px solid var(--line);margin-top:44px}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <div class="brand">
+      <div class="logo">OR</div>
+      <div>OpsRAG<br><small>Incident Resolution Assistant</small></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="tag-live">◐ Week 1 · In progress</span>
+    <button class="tbtn" id="themeBtn" aria-label="Switch theme" title="Switch theme">◑</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow reveal">Gen AI Project · Build Roadmap</div>
+    <h1 class="reveal">Retrieve the fix on-call<br>engineers already trust.</h1>
+    <p class="lede reveal">OpsRAG is a production-grade RAG system that finds the most relevant, community-validated DevOps solution from a large Stack&nbsp;Overflow corpus and returns a grounded answer in under two seconds — hybrid retrieval, a cross-encoder reranker, and a local LLM answering strictly from context.</p>
+    <div class="hero-meta reveal">
+      <span class="chip"><b>5-week</b> plan · ~2 hrs/day</span>
+      <span class="chip"><b>~50K</b> filtered DevOps Q&amp;A</span>
+      <span class="chip">Hybrid + rerank retrieval</span>
+      <span class="chip">RAGAS-evaluated</span>
+      <span class="chip">Live on HF&nbsp;Spaces</span>
+    </div>
+
+    <div class="progress-card reveal">
+      <div class="pc-head"><span class="t">Overall progress</span><span class="p" id="pctTxt">Week 1 of 5 · ~12%</span></div>
+      <div class="track"><div id="bar"></div></div>
+      <div class="weeks">
+        <div class="wk now"><b>W1</b>Data + parse</div>
+        <div class="wk"><b>W2</b>Embed + dense</div>
+        <div class="wk"><b>W3</b>Hybrid + eval</div>
+        <div class="wk"><b>W4</b>Serve + deploy</div>
+        <div class="wk"><b>W5</b>Polish</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- PROBLEM -->
+<section class="reveal">
+  <div class="sec-label">The problem</div>
+  <h2>On-call engineers lose 40–60 minutes per incident.</h2>
+  <p class="intro">During an outage they page through Stack Overflow, Confluence, and half-remembered runbooks — reading answers of wildly varying quality under time pressure. The knowledge to fix the incident almost always exists; the bottleneck is <em>retrieval</em>, not knowledge. That is exactly why the right tool is RAG, not fine-tuning: the model already understands DevOps — it just needs the community-validated fix put in front of it, grounded and cited.</p>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="reveal">
+  <div class="sec-label">Architecture</div>
+  <h2>Two paths: build the index once, answer forever.</h2>
+  <p class="intro">Everything expensive happens offline. At query time the live path is retrieval → rerank → grounded generation, logged for latency and audit.</p>
+  <div class="arch">
+    <div class="flow off">
+      <h3><span class="dot"></span>Offline — build once<small>batch</small></h3>
+      <div class="step"><span class="n">1</span><b>Stack Overflow export</b> — <em>SEDE pull, ~50K DevOps Q&amp;A (k8s, docker, linux, nginx, postgres, redis, AWS)</em></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="n">2</span><b>Parse + quality filter</b> — <em>strip HTML, drop code-dumps, one best answer per question</em></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="n">3</span><b>Build two indexes</b> — <em>ChromaDB dense vectors (MiniLM) + BM25 sparse</em></div>
+      <div class="note">Quality is filtered <b>before</b> indexing — retrieval quality is capped by corpus quality.</div>
+    </div>
+    <div class="flow on">
+      <h3><span class="dot"></span>Online — per query<small>&lt; 2s target</small></h3>
+      <div class="step"><span class="n">1</span><b>User question</b> — <em>FastAPI endpoint, Streamlit UI</em></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="n">2</span><b>Hybrid retrieval</b> — <em>dense + BM25, top-20 candidates</em></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="n">3</span><b>Cross-encoder rerank</b> — <em>re-score → keep top-5</em></div>
+      <div class="arrow">↓</div>
+      <div class="step"><span class="n">4</span><b>Local LLM answers</b> — <em>Qwen2.5-1.5B on CPU, from context only → grounded answer + SQLite log</em></div>
+    </div>
+  </div>
+</section>
+
+<!-- PHASES -->
+<section class="reveal">
+  <div class="sec-label">The 5-week plan</div>
+  <h2>One shippable capability each week.</h2>
+  <p class="intro">Click a phase to expand its checklist. Status reflects the live TODO tracker — checked items are done, the highlighted item is next.</p>
+
+  <div class="phase" data-open="1">
+    <div class="ph-head"><span class="ph-num">Week 1</span><div class="ph-title">Data &amp; parsing pipeline<small>~50K Q&amp;A cleaned, filtered, and chunked</small></div><span class="ph-status st-prog">In progress</span></div>
+    <div class="ph-body"><ul>
+      <li class="done">Decide data source (SEDE) &amp; write the extraction query</li>
+      <li class="done">Run SEDE query, download CSV <span class="deliv">→ 50,100 rows · 110 MB</span></li>
+      <li class="next">Inspect data-quality issues — HTML tags, hex/binary dumps, multi-row fragments <span class="deliv">← next</span></li>
+      <li>Write parser: load CSV with pandas (handle newlines-in-fields)</li>
+      <li>Strip HTML from question/answer bodies; drop broken code-dumps</li>
+      <li>Collapse to one-best-answer-per-question; report true clean count</li>
+      <li>Save cleaned dataset (parquet); git init + .gitignore (exclude <code>data/</code>)</li>
+    </ul></div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-head"><span class="ph-num">Week 2</span><div class="ph-title">Embeddings &amp; dense retrieval<small>query → top-k, end to end</small></div><span class="ph-status st-todo">Planned</span></div>
+    <div class="ph-body"><ul>
+      <li>Concept first: what embeddings are &amp; why dense retrieval works</li>
+      <li>Chunking decision — question+answer as one unit — with a comparison</li>
+      <li>Generate embeddings with <code>all-MiniLM-L6-v2</code></li>
+      <li>Load vectors into ChromaDB</li>
+      <li>Basic dense retrieval working end-to-end <span class="deliv">→ first real retrievals</span></li>
+    </ul></div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-head"><span class="ph-num">Week 3</span><div class="ph-title">Hybrid retrieval, reranker &amp; evaluation<small>the engineering that beats dense-only</small></div><span class="ph-status st-todo">Planned</span></div>
+    <div class="ph-body"><ul>
+      <li>Concept: BM25 &amp; why sparse keyword matching complements dense</li>
+      <li>Add BM25 (<code>rank_bm25</code>); combine into hybrid retrieval (top-20)</li>
+      <li>Concept: cross-encoders vs bi-encoders</li>
+      <li>Add cross-encoder reranker (<code>ms-marco-MiniLM-L-6-v2</code>) → top-5</li>
+      <li>Write ~100 manual test queries</li>
+      <li>RAGAS eval: faithfulness, answer relevancy, hit rate</li>
+      <li>Benchmark dense-only vs hybrid vs hybrid+reranker <span class="deliv">→ the metrics table</span></li>
+    </ul></div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-head"><span class="ph-num">Week 4</span><div class="ph-title">Serving &amp; deployment<small>a live public URL</small></div><span class="ph-status st-todo">Planned</span></div>
+    <div class="ph-body"><ul>
+      <li>Wire Qwen2.5-1.5B locally on CPU (HF Inference API as backup)</li>
+      <li>FastAPI backend — the production API layer</li>
+      <li>Streamlit frontend — fast, demo-ready</li>
+      <li>SQLite logging: query, retrieved chunks, latency</li>
+      <li>Deploy to HuggingFace Spaces <span class="deliv">→ live demo URL</span></li>
+    </ul></div>
+  </div>
+
+  <div class="phase">
+    <div class="ph-head"><span class="ph-num">Week 5</span><div class="ph-title">Polish &amp; portfolio<small>the resume artifact</small></div><span class="ph-status st-todo">Planned</span></div>
+    <div class="ph-body"><ul>
+      <li>README with architecture diagram, decisions, and metrics</li>
+      <li>Final metrics table — Hit Rate@5, faithfulness, relevancy, p50/p95, corpus size</li>
+      <li>LinkedIn post with real numbers</li>
+      <li>Repo structure check + final commit cleanup</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- CORE INSIGHT -->
+<section class="reveal">
+  <div class="sec-label">The core engineering insight</div>
+  <h2>Filter on community signal, not personal judgment.</h2>
+  <div class="callout c-insight">
+    <span class="lbl">◆ Quality filtering — before indexing</span>
+    Stack Overflow is noisy: duplicates, outdated answers, varying quality. Because retrieval quality is capped by corpus quality, every filter is <b>signal-based</b> (numbers and flags) — no domain expertise required:
+    <ul>
+      <li>Question score ≥ <b>5</b>, answer score ≥ <b>3</b></li>
+      <li>Keep an answer if it's <b>accepted</b> <em>or</em> its score ≥ <b>10</b></li>
+      <li>Drop closed / deleted / duplicate questions</li>
+      <li>Trust <b>voting + acceptance</b> as the quality signal</li>
+    </ul>
+    <div class="quote">"You don't know Kubernetes — how do you ensure answer quality?" → "I rely on community voting signals (score and acceptance) rather than my own domain judgment. It's more scalable and less biased than a single engineer's opinion."</div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section class="reveal">
+  <div class="sec-label">Locked stack decisions</div>
+  <h2>Every choice is deliberate — and defensible in an interview.</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Approach</td><td><code>RAG</code></td><td class="why">The gap is retrieval, not knowledge — no fine-tuning</td></tr>
+        <tr><td>Data</td><td><code>Stack Exchange SEDE</code></td><td class="why">Free, clean CSV export, community quality signals built in</td></tr>
+        <tr><td>Embeddings</td><td><code>all-MiniLM-L6-v2</code></td><td class="why">Fast, free, runs locally</td></tr>
+        <tr><td>Vector store</td><td><code>ChromaDB</code></td><td class="why">Local, free, simple</td></tr>
+        <tr><td>Sparse retrieval</td><td><code>BM25</code></td><td class="why">Keyword matching complements dense vectors</td></tr>
+        <tr><td>Reranker</td><td><code>cross-encoder MiniLM</code></td><td class="why">Re-scores top-20 → precise top-5</td></tr>
+        <tr><td>LLM</td><td><code>Qwen2.5-1.5B</code></td><td class="why">Strong instruction-following for its size; runs on CPU</td></tr>
+        <tr><td>Evaluation</td><td><code>RAGAS</code></td><td class="why">Faithfulness, relevancy, hit rate on ~100 queries</td></tr>
+        <tr><td>Backend</td><td><code>FastAPI</code></td><td class="why">Production-standard API layer</td></tr>
+        <tr><td>Frontend</td><td><code>Streamlit</code></td><td class="why">Fast to build, demo-ready</td></tr>
+        <tr><td>Logging</td><td><code>SQLite</code></td><td class="why">Query, chunks, latency — lightweight audit trail</td></tr>
+        <tr><td>Deploy</td><td><code>HF Spaces</code></td><td class="why">Free, gives a live public URL</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- METRICS -->
+<section class="reveal">
+  <div class="sec-label">Metrics to capture</div>
+  <h2>The numbers that go on the resume.</h2>
+  <p class="intro">Filled in during Week 3 benchmarking and Week 4 serving — the proof that hybrid + reranker beats dense-only.</p>
+  <div class="metrics">
+    <div class="metric"><div class="m-name">Retrieval Hit Rate @5</div><div class="m-val">—</div><div class="m-tgt">dense vs hybrid+rerank</div></div>
+    <div class="metric"><div class="m-name">Answer Faithfulness</div><div class="m-val">—</div><div class="m-tgt">RAGAS</div></div>
+    <div class="metric"><div class="m-name">Answer Relevancy</div><div class="m-val">—</div><div class="m-tgt">RAGAS</div></div>
+    <div class="metric"><div class="m-name">Latency p50 / p95</div><div class="m-val">—</div><div class="m-tgt">target &lt; 2s</div></div>
+    <div class="metric"><div class="m-name">Corpus size</div><div class="m-val">~50K</div><div class="m-tgt">docs indexed</div></div>
+    <div class="metric"><div class="m-name">Chunking comparison</div><div class="m-val">—</div><div class="m-tgt">strategy A vs B</div></div>
+  </div>
+</section>
+
+<!-- GUARDRAILS -->
+<section class="reveal">
+  <div class="sec-label">Scope guardrails</div>
+  <h2>What this project deliberately is <em>not</em>.</h2>
+  <div class="callout c-guard">
+    <span class="lbl">⚠ Out of scope — solo, 5 weeks</span>
+    A solo portfolio build wins on clean code + one good README + real metrics + a live demo — not team-scale infrastructure. Explicitly cut:
+    <div class="guard-grid">
+      <span>Authentication</span><span>Agents / multi-agent</span><span>Fine-tuning</span><span>Multiple LLMs</span>
+      <span>Recency / version filtering</span><span>K8s / Docker deploy infra</span><span>Multiple vector DBs</span><span>Message queues / Celery</span><span>Custom embedding training</span>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    OpsRAG · Incident Resolution Assistant — a Gen AI portfolio project.<br>
+    Roadmap generated from <a href="PROJECT-MEMORY.md">PROJECT-MEMORY.md</a> &amp; <a href="TODO.md">TODO.md</a> · updated as decisions change.
+  </div>
+</footer>
+
+<script>
+(function(){
+  var order=['light','dark','glass'], icons={light:'◐',dark:'◑',glass:'◒'};
+  var btn=document.getElementById('themeBtn');
+  function cur(){return document.documentElement.getAttribute('data-theme')||'light';}
+  function set(t){
+    if(t==='light')document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme',t);
+    try{localStorage.setItem('ops-theme',t);}catch(e){}
+    btn.textContent=icons[t];
+  }
+  set(cur()); btn.textContent=icons[cur()];
+  btn.addEventListener('click',function(){set(order[(order.indexOf(cur())+1)%3]);});
+
+  // progress bar to ~12% (week 1, ~2 of 7 tasks)
+  setTimeout(function(){document.getElementById('bar').style.width='12%';},250);
+
+  // expandable phases
+  document.querySelectorAll('.phase').forEach(function(p){
+    var body=p.querySelector('.ph-body');
+    var open=p.getAttribute('data-open')==='1';
+    function apply(){body.style.display=open?'block':'none';}
+    apply();
+    p.querySelector('.ph-head').addEventListener('click',function(){open=!open;apply();});
+  });
+
+  // scroll reveal
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>
