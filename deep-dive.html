@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>try{var _t=localStorage.getItem('ops-theme')||'glass';if(_t!=='light')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
+<title>OpsRAG · Deep Dive — the whole project, first principles to production</title>
+<meta name="description" content="OpsRAG taught end to end: why it matters, RAG from first principles, the retrieval math (cosine, BM25, rank fusion, cross-encoders), architecture, implementation, evaluation, deployment, interview Q&A.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235A4FCF'/%3E%3Cpath d='M7 22 L13 10 L19 18 L25 8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F5EF; --panel:#FFFFFF; --ink:#26252E; --muted:#6E6C7A; --faint:#9C99A6;
+  --line:#E7E3D8; --accent:#5A4FCF; --accent-2:#0E8C80; --amber:#B07514;
+  --shadow:0 1px 2px rgba(38,37,46,.04),0 8px 30px rgba(38,37,46,.06);
+  --radius:18px; --glass-blur:none; --panel-bd:#EDEAE0;
+  --grad:linear-gradient(135deg,#5A4FCF,#0E8C80);
+}
+[data-theme="dark"]{
+  --bg:#141319; --panel:#1D1C24; --ink:#ECEAF2; --muted:#A6A3B4; --faint:#6E6B7E;
+  --line:#2C2A36; --accent:#8B80FF; --accent-2:#3FD0BE; --amber:#E0A83C;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 40px rgba(0,0,0,.4); --panel-bd:#2C2A36;
+  --grad:linear-gradient(135deg,#8B80FF,#3FD0BE);
+}
+[data-theme="glass"]{
+  --bg:#0E1622; --panel:rgba(30,36,54,.55); --ink:#EEF1F8; --muted:#AEB6CC; --faint:#7C86A0;
+  --line:rgba(255,255,255,.10); --accent:#9AA0FF; --accent-2:#5FE6D4; --amber:#F0C05A;
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 16px 50px rgba(0,0,0,.45);
+  --glass-blur:saturate(160%) blur(16px); --panel-bd:rgba(255,255,255,.12);
+  --grad:linear-gradient(135deg,#9AA0FF,#5FE6D4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative}
+body::before{
+  content:"";position:fixed;inset:-30% -10% auto -10%;height:150%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(50% 40% at 15% 12%,rgba(90,79,207,.16),transparent 60%),
+    radial-gradient(45% 45% at 85% 20%,rgba(14,140,128,.14),transparent 60%),
+    radial-gradient(50% 50% at 60% 90%,rgba(176,117,20,.10),transparent 60%);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+.wrap{max-width:920px;margin:0 auto;padding:0 26px}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:50;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+nav.top .row{max-width:920px;margin:0 auto;padding:14px 26px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.01em;font-size:1.05rem;text-decoration:none;color:var(--ink)}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff;font-family:JetBrains Mono,monospace;font-size:.8rem;box-shadow:var(--shadow)}
+.brand small{color:var(--muted);font-weight:500;font-size:.8rem}
+.spacer{flex:1}
+.navlink{text-decoration:none;color:var(--muted);font-weight:500;font-size:.88rem;padding:7px 12px;border-radius:9px;border:1px solid transparent;transition:.15s}
+.navlink:hover{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.tbtn{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:38px;height:38px;border-radius:11px;font-size:1rem;display:grid;place-items:center;transition:transform .12s,box-shadow .12s;backdrop-filter:var(--glass-blur)}
+.tbtn:hover{box-shadow:var(--shadow)}
+.tbtn:active{transform:scale(.92)}
+
+/* hero */
+header.hero{padding:58px 0 24px}
+.eyebrow{display:inline-block;font-family:JetBrains Mono,monospace;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);margin-bottom:16px}
+h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(2rem,4.6vw,3.1rem);line-height:1.06;letter-spacing:-.02em}
+.lede{max-width:680px;margin:20px 0 0;color:var(--muted);font-size:1.1rem}
+.hero-meta{margin-top:20px;display:flex;flex-wrap:wrap;gap:9px}
+.chip{font-size:.8rem;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:var(--panel);backdrop-filter:var(--glass-blur)}
+.chip b{color:var(--ink);font-weight:600}
+
+/* beat index */
+.beatmap{margin-top:30px;background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur)}
+.beatmap .cap{font-family:JetBrains Mono,monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.beatmap ol{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px;counter-reset:b}
+.beatmap a{counter-increment:b;text-decoration:none;color:var(--muted);font-size:.88rem;padding:5px 0;display:flex;gap:9px;align-items:baseline;transition:.15s}
+.beatmap a:hover{color:var(--accent)}
+.beatmap a::before{content:counter(b,decimal-leading-zero);font-family:JetBrains Mono,monospace;font-size:.72rem;color:var(--accent-2);font-weight:600}
+
+/* sections */
+article{padding-bottom:20px}
+h2{font-family:Fraunces,serif;font-weight:600;font-size:clamp(1.45rem,2.8vw,1.95rem);letter-spacing:-.01em;line-height:1.18;margin-top:54px;scroll-margin-top:80px;display:flex;align-items:baseline;gap:12px}
+h2 .bn{font-family:JetBrains Mono,monospace;font-size:.8rem;color:#fff;background:var(--grad);padding:5px 9px;border-radius:8px;font-weight:600;flex:none;transform:translateY(-3px)}
+h3{font-family:Inter,sans-serif;font-weight:700;font-size:1.05rem;margin-top:26px}
+p{margin-top:14px;color:var(--ink)}
+p.muted{color:var(--muted)}
+ul.body,ol.body{margin-top:14px;padding-left:22px}
+ul.body li,ol.body li{margin:7px 0}
+em{font-style:italic;color:var(--muted)}
+strong{font-weight:600}
+a.inl{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+a.inl:hover{border-bottom-color:var(--accent)}
+
+/* callouts */
+.callout{border-radius:14px;padding:16px 18px;margin-top:20px;border:1px solid;backdrop-filter:var(--glass-blur)}
+.callout .tag{font-family:JetBrains Mono,monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;display:block;margin-bottom:6px}
+.c-anchor{background:color-mix(in srgb,var(--accent-2) 9%,var(--panel));border-color:color-mix(in srgb,var(--accent-2) 35%,transparent)}
+.c-anchor .tag{color:var(--accent-2)}
+.c-why{background:color-mix(in srgb,var(--amber) 9%,var(--panel));border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
+.c-why .tag{color:var(--amber)}
+.c-good{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.c-good .tag{color:var(--accent)}
+.c-trap{background:color-mix(in srgb,#c0392b 8%,var(--panel));border-color:color-mix(in srgb,#c0392b 34%,transparent)}
+.c-trap .tag{color:#c0392b}
+[data-theme="dark"] .c-trap .tag,[data-theme="glass"] .c-trap .tag{color:#ff8b7a}
+
+/* math + code */
+.mathband{margin:18px 0;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--panel));border:1px solid var(--line);font-family:JetBrains Mono,monospace;font-size:.94rem;overflow-x:auto;text-align:center;color:var(--ink)}
+.mathband .sub{font-size:.75em;vertical-align:sub}
+pre.code{margin:16px 0;padding:16px 18px;border-radius:12px;background:#1a1a24;color:#e8e6f0;font-family:JetBrains Mono,monospace;font-size:.82rem;line-height:1.6;overflow-x:auto;border:1px solid rgba(255,255,255,.08)}
+pre.code .k{color:#c98bff}pre.code .f{color:#7fd1ff}pre.code .c{color:#6b7280}pre.code .s{color:#9be59b}pre.code .n{color:#ffcb6b}
+.out{margin:-8px 0 16px;padding:13px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent-2) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--accent-2) 30%,transparent);font-family:JetBrains Mono,monospace;font-size:.82rem;white-space:pre-wrap;color:var(--ink)}
+
+/* funnel diagram */
+.funnel{margin:22px 0;background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);text-align:center}
+.funnel .cap{font-size:.82rem;color:var(--muted);margin-top:12px}
+.stage{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+.bar{height:34px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:600;font-size:.82rem;font-family:JetBrains Mono,monospace;box-shadow:var(--shadow)}
+.fstep{color:var(--faint);font-size:.75rem;margin:6px 0}
+
+/* table */
+.table-wrap{margin:20px 0;border:1px solid var(--panel-bd);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:var(--panel);backdrop-filter:var(--glass-blur)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:11px 15px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);vertical-align:top}
+th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:600}
+code{font-family:JetBrains Mono,monospace;font-size:.85em;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:1px 6px;border-radius:5px}
+
+/* Q&A */
+.qa{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);backdrop-filter:var(--glass-blur)}
+.qa summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:.94rem;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"▸ ";color:var(--accent)}
+.qa[open] summary::before{content:"▾ "}
+.qa .a{padding:0 16px 15px 16px;color:var(--muted);font-size:.92rem}
+
+/* concept card */
+.conceptcard{margin-top:30px;border-radius:var(--radius);padding:24px;background:color-mix(in srgb,var(--amber) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--amber) 42%,transparent);box-shadow:var(--shadow);backdrop-filter:var(--glass-blur)}
+.cc-label{font-family:JetBrains Mono,monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.cc-title{font-family:Fraunces,serif;font-size:1.35rem;font-weight:600;margin-top:8px;line-height:1.2}
+.conceptcard .cc-sub{font-weight:600;color:var(--ink)}
+.conceptcard ul{margin:12px 0 0;padding-left:20px}
+.conceptcard li{margin:6px 0;font-size:.92rem}
+.cc-hook{margin-top:14px;padding-top:14px;border-top:1px dashed color-mix(in srgb,var(--amber) 45%,transparent);font-size:.95rem}
+
+/* courses */
+.courses{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.course{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);transition:transform .15s,box-shadow .15s}
+.course:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(38,37,46,.14)}
+.course .kick{font-family:JetBrains Mono,monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-2)}
+.course .ct{font-family:Fraunces,serif;font-size:1.15rem;font-weight:600;margin-top:6px;color:var(--ink)}
+.course .cd{font-size:.86rem;color:var(--muted);margin-top:6px}
+.course .go{margin-top:10px;font-size:.84rem;color:var(--accent);font-weight:600}
+
+/* callout links row */
+.cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+.btn{text-decoration:none;font-weight:600;font-size:.92rem;padding:11px 18px;border-radius:12px;transition:.15s}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:var(--shadow)}
+.btn.primary:hover{transform:translateY(-2px)}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+.btn.ghost:hover{border-color:var(--accent)}
+
+footer{padding:44px 0 60px;text-align:center;color:var(--faint);font-size:.85rem;border-top:1px solid var(--line);margin-top:54px}
+footer a{color:var(--accent);text-decoration:none}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <div class="logo">OR</div>
+      <div>OpsRAG<br><small>Deep Dive</small></div>
+    </a>
+    <div class="spacer"></div>
+    <a class="navlink" href="index.html">← Roadmap</a>
+    <a class="navlink" href="#courses">Learning tracks</a>
+    <button class="tbtn" id="themeBtn" aria-label="Switch theme" title="Switch theme">◑</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow reveal">Project deep dive · first principles → production</div>
+    <h1 class="reveal">OpsRAG, explained end to end.</h1>
+    <p class="lede reveal">The whole project as one lesson — why it exists, how retrieval-augmented generation actually works, the math that ranks a good answer above a plausible one, and every step from a raw Stack&nbsp;Overflow dump to a live, evaluated, deployed assistant. Same 15-beat structure as the Math-for-ML lessons.</p>
+    <div class="hero-meta reveal">
+      <span class="chip"><b>RAG</b> · retrieve-then-generate</span>
+      <span class="chip">Dense + BM25 + rerank</span>
+      <span class="chip">Numbers verified in NumPy</span>
+    </div>
+
+    <div class="beatmap reveal">
+      <div class="cap">The 15 beats</div>
+      <ol>
+        <a href="#b1">Why it matters</a>
+        <a href="#b2">RAG from first principles</a>
+        <a href="#b3">The analogy</a>
+        <a href="#b4">The retrieval math</a>
+        <a href="#b5">Cost &amp; latency</a>
+        <a href="#b6">The pipeline, from scratch</a>
+        <a href="#b7">Verified output</a>
+        <a href="#b8">Two visual views</a>
+        <a href="#b9">Edge cases</a>
+        <a href="#b10">Golden rules</a>
+        <a href="#b11">Common mistakes</a>
+        <a href="#b12">Practice</a>
+        <a href="#b13">In production</a>
+        <a href="#b14">Interview Q&amp;A</a>
+        <a href="#b15">Summary + card</a>
+      </ol>
+    </div>
+  </div>
+</header>
+
+<div class="wrap"><article>
+
+<!-- 1 -->
+<h2 id="b1"><span class="bn">01</span>Why it matters</h2>
+<p>When a production system breaks at 2&nbsp;a.m., the on-call engineer's clock starts immediately. Studies of incident response put <strong>40–60 minutes per incident</strong> into <em>searching</em> — Stack&nbsp;Overflow, Confluence, runbooks, old Slack threads — reading answers of wildly varying quality under pressure. The fix almost always already exists somewhere; the bottleneck is <strong>finding the trustworthy one, fast</strong>.</p>
+<p>OpsRAG attacks exactly that gap. It doesn't try to <em>know</em> DevOps better than the engineer — it retrieves the most relevant, community-validated solution from a large corpus of real Q&amp;A and hands back a grounded, cited answer in under two seconds. That framing is the first and most important engineering decision: <strong>the problem is retrieval, not knowledge</strong> — which is why the right tool is RAG, not fine-tuning.</p>
+
+<!-- 2 -->
+<h2 id="b2"><span class="bn">02</span>RAG from first principles</h2>
+<p>A large language model carries knowledge in its weights (<em>parametric memory</em>). That memory is frozen at training time, can't cite a source, and hallucinates confidently when asked something it half-knows. <strong>Retrieval-Augmented Generation</strong> fixes all three at once by splitting the job in two:</p>
+<ul class="body">
+  <li><strong>Retrieve</strong> — given the question, pull the most relevant documents from an external, updatable store (<em>non-parametric memory</em>).</li>
+  <li><strong>Generate</strong> — hand those documents to the LLM as context and instruct it to answer <em>only</em> from them.</li>
+</ul>
+<p>The payoff: answers are <strong>grounded</strong> (traceable to a source), <strong>current</strong> (swap the corpus, no retraining), and <strong>cheaper</strong> (a small model + good context beats a huge model guessing). The whole discipline of RAG is then about one question — <em>how do you retrieve the right documents?</em> — because a generator can only be as good as the context it's given. Garbage context, garbage answer.</p>
+
+<!-- 3 -->
+<h2 id="b3"><span class="bn">03</span>The analogy</h2>
+<div class="callout c-anchor"><span class="tag">Analogy</span>
+Think of a brilliant but <strong>forgetful senior engineer</strong> sitting next to the on-call junior. She doesn't memorize every fix — instead she keeps a <strong>meticulously indexed binder</strong> of battle-tested solutions, each one already upvoted and accepted by the team. When a question comes in she doesn't answer from memory; she <em>flips to the three most relevant pages</em>, reads them, and explains the fix in her own words — pointing at the page. RAG is that senior engineer: the <strong>index</strong> is the vector + keyword store, <strong>flipping to the right pages</strong> is retrieval + reranking, and <strong>explaining from the page</strong> is the grounded generation step. She's only as helpful as her binder is well-curated — which is why quality filtering the corpus matters more than any model choice.</div>
+
+<!-- 4 -->
+<h2 id="b4"><span class="bn">04</span>The retrieval math</h2>
+<p>Four pieces of math decide which document reaches the LLM. Each earns its place.</p>
+
+<h3>① Dense retrieval — cosine similarity (meaning)</h3>
+<p>An embedding model maps text to a vector so that <em>similar meaning → nearby vectors</em>. Relevance is the cosine of the angle between the query and each document:</p>
+<div class="mathband">cos(q, d) = (q · d) / (‖q‖ ‖d‖) &nbsp; ∈ [−1, 1]</div>
+<p>It ignores magnitude (document length) and rewards <em>direction</em> (topic). This catches paraphrases keyword search misses — "pod keeps dying" ≈ "container in CrashLoopBackOff".</p>
+
+<h3>② Sparse retrieval — BM25 (exact keywords)</h3>
+<p>Dense vectors blur rare, precise tokens — error codes, flag names, <code>CrashLoopBackOff</code>. BM25 scores exact term overlap, rewarding <strong>rare</strong> terms (via inverse document frequency) and <strong>saturating</strong> repeated terms so spam can't win:</p>
+<div class="mathband">score(q,d) = Σ<span class="sub">t∈q</span> IDF(t) · [ f(t,d)·(k₁+1) ] / [ f(t,d) + k₁·(1 − b + b·|d|/avgdl) ]</div>
+<p>where <code>f(t,d)</code> is term frequency, <code>|d|</code> the doc length, and <code>k₁≈1.5, b≈0.75</code> tune saturation and length-normalization.</p>
+
+<h3>③ Hybrid — Reciprocal Rank Fusion</h3>
+<p>Dense and sparse each miss things the other catches, so we fuse their <em>rankings</em> (rank is robust to incomparable score scales):</p>
+<div class="mathband">RRF(d) = Σ<span class="sub">lists</span> 1 / (k + rank(d)) , &nbsp; k ≈ 60</div>
+
+<h3>④ Reranking — cross-encoder + softmax</h3>
+<p>Bi-encoders embed query and doc <em>separately</em> (fast, approximate). A <strong>cross-encoder</strong> reads the query and one candidate <em>together</em> and outputs a precise relevance logit — too slow for the whole corpus, perfect for re-scoring the top-20 down to a clean top-5. Softmax turns logits into comparable relevance weights:</p>
+<div class="mathband">p<span class="sub">i</span> = e^{zᵢ} / Σⱼ e^{zⱼ}</div>
+
+<!-- 5 -->
+<h2 id="b5"><span class="bn">05</span>Cost &amp; latency</h2>
+<div class="callout c-why"><span class="tag">Computational &amp; memory cost</span>
+<strong>Offline (build once):</strong> embedding ~50K docs is a one-time GPU/CPU batch; the ChromaDB index of 50K × 384-dim float32 vectors is only ~<strong>75&nbsp;MB</strong> — trivially fits in RAM. <strong>Online (per query):</strong> the latency budget is the whole game (target &lt; 2&nbsp;s). Dense search over 50K vectors is milliseconds (approximate-NN). BM25 is milliseconds. The <strong>two real costs</strong> are (a) the cross-encoder rerank — 20 forward passes, so cap candidates at 20, not 200 — and (b) the LLM generation on CPU, which dominates. That's why the design keeps the model small (Qwen2.5-1.5B), the context tight (top-5, not top-50), and the reranker input bounded. Every "just retrieve more" instinct is a latency bill.</div>
+
+<!-- 6 -->
+<h2 id="b6"><span class="bn">06</span>The pipeline, from scratch</h2>
+<p>The entire system is two scripts — one offline, one online. In essence:</p>
+<pre class="code"><span class="c"># ---------- OFFLINE: build the indexes once ----------</span>
+docs = parse_and_filter(raw_csv)          <span class="c"># quality gate BEFORE indexing</span>
+emb  = embedder.encode([d.text <span class="k">for</span> d <span class="k">in</span> docs])   <span class="c"># all-MiniLM-L6-v2 → 384-dim</span>
+chroma.add(embeddings=emb, documents=docs)          <span class="c"># dense index</span>
+bm25 = BM25([d.tokens <span class="k">for</span> d <span class="k">in</span> docs])              <span class="c"># sparse index</span>
+
+<span class="c"># ---------- ONLINE: answer one question ----------</span>
+<span class="k">def</span> <span class="f">answer</span>(query):
+    dense  = chroma.query(embedder.encode(query), k=<span class="n">20</span>)
+    sparse = bm25.top_n(query, n=<span class="n">20</span>)
+    cands  = rrf_fuse(dense, sparse)                <span class="c"># hybrid top-20</span>
+    top5   = cross_encoder.rerank(query, cands)[:<span class="n">5</span>]  <span class="c"># precise re-score</span>
+    ctx    = <span class="s">"\n\n"</span>.join(c.text <span class="k">for</span> c <span class="k">in</span> top5)
+    <span class="k">return</span> llm(f<span class="s">"Answer ONLY from context.\n{ctx}\nQ: {query}"</span>)  <span class="c"># grounded</span></pre>
+<p class="muted">Everything else — FastAPI, Streamlit, SQLite logging — wraps these two functions.</p>
+
+<!-- 7 -->
+<h2 id="b7"><span class="bn">07</span>Verified output</h2>
+<p>Toy vectors, real arithmetic — every number below was computed in NumPy so the mechanisms are concrete, not hand-waved.</p>
+<div class="out">COSINE similarity (dense) — query "restart crashed pod":
+  d1 (restart pod)     0.995      ← ranked #1 by meaning
+  d3 (pod pending)     0.877
+  d2 (pg vacuum)       0.316      ← off-topic, correctly last
+
+BM25 term contribution (dl=100, avgdl=90):
+  rare term   (1/5 docs), tf=2:   1.912   ← rare words score higher (IDF)
+  common term (4/5 docs), tf=2:   0.397
+  saturation: tf 2 → 8 :  1.912 → 2.881   ← 4x frequency, <2x score
+
+RRF hybrid (dense=[A,B,C], sparse=[C,A,D]):
+  A  0.03252   C  0.03227   B  0.01613   D  0.01587
+  → A and C rise to the top; C was #1 in sparse, only #3 in dense
+
+Cross-encoder softmax over top-5 logits:
+  probs       [0.632, 0.057, 0.012, 0.257, 0.042]
+  final order  c1 > c4 > c2 > c5 > c3   ← re-ranked, not retrieval order</div>
+<div class="callout c-good"><span class="tag">What it shows</span>
+Cosine cleanly separates on-topic (0.995) from off-topic (0.316). BM25 hands rare error-strings far more weight than common words, and refuses to be gamed by repetition (4× the term, &lt;2× the score). RRF promotes the document both methods liked (A) <em>and</em> rescues C, which keyword search ranked #1 but dense search buried — the exact reason hybrid beats either alone. The cross-encoder then reorders the survivors by true relevance.</div>
+
+<!-- 8 -->
+<h2 id="b8"><span class="bn">08</span>Two visual views</h2>
+<p>View one — the <strong>retrieval funnel</strong>: a huge corpus narrowed to a single grounded answer, each stage cheaper-per-item than the last.</p>
+<div class="funnel">
+  <div class="stage" style="width:100%">
+    <div class="bar" style="width:100%">~50,000 filtered Q&amp;A</div>
+    <div class="fstep">↓ hybrid retrieval (dense + BM25)</div>
+    <div class="bar" style="width:52%">top 20 candidates</div>
+    <div class="fstep">↓ cross-encoder rerank</div>
+    <div class="bar" style="width:26%">top 5 context</div>
+    <div class="fstep">↓ LLM, grounded in context</div>
+    <div class="bar" style="width:12%">1 cited answer</div>
+  </div>
+  <div class="cap">Wide-and-cheap → narrow-and-precise: fast approximate recall first, expensive precision last.</div>
+</div>
+<p>View two — the <strong>two-index architecture</strong>: build offline once, answer online forever (see the <a class="inl" href="index.html#architecture">roadmap's architecture diagram</a> and <a class="inl" href="opsrag_architecture_flow.svg">the full flow SVG</a>).</p>
+
+<!-- 9 -->
+<h2 id="b9"><span class="bn">09</span>Edge cases</h2>
+<ul class="body">
+  <li><strong>No relevant document.</strong> If even the top rerank score is low, the honest move is to <em>abstain</em> ("I couldn't find a validated answer") rather than let the LLM invent one. A relevance threshold guards this.</li>
+  <li><strong>Duplicate questions.</strong> Stack Overflow has many near-duplicates; without dedup the top-5 can be five copies of one answer, wasting the context window.</li>
+  <li><strong>Giant code / binary dumps.</strong> Some answers embed hex/ELF dumps that split a record across CSV rows and blow up token counts — filtered out at parse time.</li>
+  <li><strong>Outdated but highly-upvoted answers.</strong> A 2015 fix can outrank a current one. Cut from scope here (version filtering needs domain judgment) but flagged as a known limitation — the honest engineering answer.</li>
+  <li><strong>Query in the corpus's blind spot.</strong> Ask about a tag you didn't ingest and retrieval returns weak matches; scope is explicitly the seven core DevOps tags.</li>
+</ul>
+
+<!-- 10 -->
+<h2 id="b10"><span class="bn">10</span>Golden rules</h2>
+<ol class="body">
+  <li><strong>Retrieval quality caps answer quality</strong> — filter the corpus <em>before</em> indexing.</li>
+  <li><strong>Hybrid &gt; dense-only</strong> — meaning (cosine) and exact tokens (BM25) fail on different queries; fuse them.</li>
+  <li><strong>Retrieve wide, rerank narrow</strong> — cheap recall to top-20, expensive precision to top-5.</li>
+  <li><strong>Ground the generator</strong> — "answer only from context," and abstain when context is weak.</li>
+  <li><strong>Trust community signal</strong> (score + acceptance), not personal domain judgment — scalable and less biased.</li>
+  <li><strong>Latency is a feature</strong> — every extra candidate and token is a bill the on-call engineer pays.</li>
+</ol>
+
+<!-- 11 -->
+<h2 id="b11"><span class="bn">11</span>Common mistakes</h2>
+<div class="callout c-trap"><span class="tag">Trap 1 · Dense-only retrieval</span>Pure vector search silently drops queries that hinge on an exact token (an error code, a flag). It looks fine in demos and fails on the sharp, specific questions that matter most in an incident. Always pair it with BM25.</div>
+<div class="callout c-trap"><span class="tag">Trap 2 · Skipping the reranker</span>Bi-encoder scores are approximate; the top-20 by cosine is <em>not</em> the top-5 by relevance. Feeding unreranked candidates to the LLM buries the best answer in mediocre context.</div>
+<div class="callout c-trap"><span class="tag">Trap 3 · Indexing raw, unfiltered data</span>Duplicates, closed questions, and wrong-but-upvoted-then-corrected answers poison retrieval. No model recovers from a bad corpus — quality filtering is the highest-leverage step, not a nicety.</div>
+<div class="callout c-trap"><span class="tag">Trap 4 · Letting the LLM answer freely</span>Without "answer only from the provided context," the model blends parametric memory with retrieved text and you lose groundedness and citations — the entire point of RAG.</div>
+
+<!-- 12 -->
+<h2 id="b12"><span class="bn">12</span>Practice</h2>
+<ol class="body">
+  <li>Reproduce the cosine numbers: normalize three toy vectors and confirm the on-topic one scores ~0.99 while the off-topic one scores ~0.32.</li>
+  <li>Compute a BM25 term contribution for a rare vs. common term and verify the rare one wins even at equal term frequency.</li>
+  <li>Fuse two toy rank lists with RRF (k=60) by hand and check that a document ranked highly by <em>either</em> list survives.</li>
+  <li>Softmax five reranker logits and confirm the argmax — not the retrieval order — sets the final top answer.</li>
+  <li>Design one abstain rule: what minimum rerank score should trigger "no validated answer found"? Justify it.</li>
+</ol>
+
+<!-- 13 -->
+<h2 id="b13"><span class="bn">13</span>In production</h2>
+<p>The live system is a <strong>FastAPI</strong> backend (the production API surface) fronted by a <strong>Streamlit</strong> UI, deployed on <strong>HuggingFace Spaces</strong> for a free public URL. Every query is logged to <strong>SQLite</strong> — the question, the retrieved chunks, and the latency — which gives both an audit trail (why did it answer that?) and the raw material for the p50/p95 latency numbers. A separate, offline <strong>RAGAS</strong> harness scores ~100 hand-written test queries on faithfulness, answer relevancy, and hit-rate, proving hybrid+rerank beats dense-only with numbers rather than vibes.</p>
+<p class="muted">This is the shape of real RAG in industry — support assistants, internal-docs search, code Q&amp;A, legal/medical retrieval — always the same spine: curate a corpus, retrieve hybrid, rerank, ground the generation, evaluate, log.</p>
+
+<!-- 14 -->
+<h2 id="b14"><span class="bn">14</span>Interview Q&amp;A</h2>
+<details class="qa"><summary>Why RAG instead of fine-tuning the model on your DevOps data?</summary><div class="a">The model already understands DevOps; the gap is surfacing the <em>right, current, cited</em> answer. RAG updates by swapping the corpus (no retraining), gives traceable sources, and reduces hallucination. Fine-tuning bakes knowledge into weights — expensive to refresh and impossible to cite.</div></details>
+<details class="qa"><summary>Why hybrid retrieval — isn't a good embedding model enough?</summary><div class="a">Dense embeddings capture meaning but blur rare, exact tokens (error codes, flag names). BM25 nails exact matches but misses paraphrases. They fail on <em>different</em> queries, so fusing their rankings (RRF) strictly dominates either alone — demonstrated by C being rescued in the fusion example.</div></details>
+<details class="qa"><summary>Why a cross-encoder reranker if you already retrieved?</summary><div class="a">Retrieval uses bi-encoders — query and doc embedded separately for speed, which is approximate. A cross-encoder reads them together for a precise relevance score, but it's too slow for the whole corpus. So: retrieve top-20 cheaply, rerank to top-5 precisely. Best of both.</div></details>
+<details class="qa"><summary>You don't know Kubernetes deeply — how do you ensure answer quality?</summary><div class="a">I rely on community voting signals — question/answer score and acceptance — rather than my own domain judgment. It's more scalable and less biased than a single engineer deciding what's correct. Quality is filtered <em>before</em> indexing, so retrieval only ever sees validated content.</div></details>
+<details class="qa"><summary>How do you evaluate a RAG system?</summary><div class="a">Separate retrieval from generation. Retrieval: hit-rate@k on labeled queries. Generation: RAGAS faithfulness (is the answer supported by the context?) and answer relevancy. Plus operational metrics — p50/p95 latency — from the SQLite logs. Then benchmark dense-only vs hybrid vs hybrid+rerank to justify the architecture.</div></details>
+<details class="qa"><summary>What breaks first at scale, and what would you change?</summary><div class="a">The cross-encoder and the CPU LLM dominate latency. At scale I'd move to approximate-NN with an HNSW index, batch/asynchronously rerank, cache frequent queries, and serve the LLM on a small GPU. Corpus growth is handled by the store (Chroma → a managed vector DB), not by retraining.</div></details>
+
+<!-- 15 -->
+<h2 id="b15"><span class="bn">15</span>Summary + concept card</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Stage</th><th>Job</th><th>Key idea</th></tr></thead>
+  <tbody>
+    <tr><td>Quality filter</td><td>Curate corpus</td><td>Signal-based (score, acceptance); before indexing</td></tr>
+    <tr><td>Dense retrieval</td><td>Meaning match</td><td>Cosine similarity over embeddings</td></tr>
+    <tr><td>Sparse retrieval</td><td>Exact match</td><td>BM25: IDF + tf saturation</td></tr>
+    <tr><td>Hybrid fusion</td><td>Combine</td><td>Reciprocal Rank Fusion</td></tr>
+    <tr><td>Rerank</td><td>Precision</td><td>Cross-encoder → top-5</td></tr>
+    <tr><td>Generate</td><td>Grounded answer</td><td>LLM, context-only, abstain if weak</td></tr>
+    <tr><td>Evaluate</td><td>Prove it works</td><td>RAGAS + hit-rate + latency</td></tr>
+  </tbody>
+</table></div>
+
+<div class="conceptcard">
+  <span class="cc-label">◆ Concept Card</span>
+  <div class="cc-title">A generator is only as good as the context it's handed.</div>
+  <p><span class="cc-sub">Reusable idea:</span> when a model "doesn't know," the fix is usually better <em>retrieval</em>, not a bigger model.</p>
+  <ul>
+    <li><strong>Retrieve then generate</strong> — non-parametric memory you can update and cite.</li>
+    <li><strong>Hybrid + rerank</strong> — meaning (cosine) and exact tokens (BM25), fused, then precision-reranked.</li>
+    <li><strong>Wide-and-cheap → narrow-and-precise</strong> — 50K → 20 → 5 → 1, cost rising as the set shrinks.</li>
+    <li><strong>Corpus quality caps everything</strong> — filter on community signal before indexing; ground and abstain at generation.</li>
+  </ul>
+  <div class="cc-hook"><b>The single hook:</b> OpsRAG is a forgetful senior engineer with a perfectly-indexed binder — it doesn't memorize the fix, it finds the trusted page and explains it, in under two seconds.</div>
+</div>
+
+<!-- COURSES -->
+<h2 id="courses"><span class="bn">↦</span>Learning tracks behind this</h2>
+<p class="muted">This project sits on top of a stack of interactive courses built from first principles — the same design language, the same 15-beat lessons. Explore the theory that powers OpsRAG:</p>
+<div class="courses">
+  <a class="course" href="https://sivaramanaiduthattikota.github.io/" target="_blank" rel="noopener">
+    <div class="kick">Front door</div><div class="ct">Portfolio</div>
+    <div class="cd">Every project and course in one place.</div><div class="go">Visit →</div>
+  </a>
+  <a class="course" href="https://sivaramanaiduthattikota.github.io/math-for-ml/" target="_blank" rel="noopener">
+    <div class="kick">Foundations</div><div class="ct">Math for ML</div>
+    <div class="cd">Linear algebra, calculus, probability — the ground floor, with verified NumPy.</div><div class="go">Open track →</div>
+  </a>
+  <a class="course" href="https://sivaramanaiduthattikota.github.io/math-for-ml-advanced/" target="_blank" rel="noopener">
+    <div class="kick">Advanced · 21 sessions</div><div class="ct">Math for ML · Advanced</div>
+    <div class="cd">Optimization, inference, information theory, generative models — up to diffusion &amp; flows.</div><div class="go">Open track →</div>
+  </a>
+  <a class="course" href="https://sivaramanaiduthattikota.github.io/ml-engineering-track/" target="_blank" rel="noopener">
+    <div class="kick">Engineering · 26 lessons</div><div class="ct">ML Engineering Track</div>
+    <div class="cd">From logistic regression to RAG — the applied path this project completes.</div><div class="go">Open track →</div>
+  </a>
+</div>
+
+<div class="cta">
+  <a class="btn primary" href="index.html">← Back to the roadmap</a>
+  <a class="btn ghost" href="PROJECT-MEMORY.md">Project spec</a>
+  <a class="btn ghost" href="TODO.md">Live TODO</a>
+</div>
+
+</article></div>
+
+<footer>
+  <div class="wrap">
+    OpsRAG · Deep Dive — the whole project as one lesson.<br>
+    Part of the <a href="https://sivaramanaiduthattikota.github.io/">learning-track portfolio</a> · roadmap &amp; docs in this repo.
+  </div>
+</footer>
+
+<script>
+(function(){
+  var order=['light','dark','glass'], icons={light:'◐',dark:'◑',glass:'◒'};
+  var btn=document.getElementById('themeBtn');
+  function cur(){return document.documentElement.getAttribute('data-theme')||'light';}
+  function set(t){
+    if(t==='light')document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme',t);
+    try{localStorage.setItem('ops-theme',t);}catch(e){}
+    btn.textContent=icons[t];
+  }
+  set(cur()); btn.textContent=icons[cur()];
+  btn.addEventListener('click',function(){set(order[(order.indexOf(cur())+1)%3]);});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>

@@ -170,6 +170,25 @@ footer a{color:var(--accent);text-decoration:none}
 footer a:hover{text-decoration:underline}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
 .reveal.in{opacity:1;transform:none}
+
+/* CTA buttons */
+.cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{text-decoration:none;font-weight:600;font-size:.94rem;padding:12px 22px;border-radius:12px;transition:.15s}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:var(--shadow)}
+.btn.primary:hover{transform:translateY(-2px)}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--panel);backdrop-filter:var(--glass-blur)}
+.btn.ghost:hover{border-color:var(--accent)}
+a.inl{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+a.inl:hover{border-bottom-color:var(--accent)}
+
+/* course cards */
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px}
+.course{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--panel-bd);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);transition:transform .15s,box-shadow .15s}
+.course:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(38,37,46,.14)}
+.course .kick{font-family:JetBrains Mono,monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-2)}
+.course .ct{font-family:Fraunces,serif;font-size:1.15rem;font-weight:600;margin-top:6px;color:var(--ink)}
+.course .cd{font-size:.86rem;color:var(--muted);margin-top:6px}
+.course .go{margin-top:10px;font-size:.84rem;color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
@@ -209,6 +228,11 @@ footer a:hover{text-decoration:underline}
         <div class="wk"><b>W4</b>Serve + deploy</div>
         <div class="wk"><b>W5</b>Polish</div>
       </div>
+    </div>
+
+    <div class="cta reveal">
+      <a class="btn primary" href="deep-dive.html">Read the full deep dive →</a>
+      <a class="btn ghost" href="#courses">Learning tracks</a>
     </div>
   </div>
 </header>
@@ -383,6 +407,31 @@ footer a:hover{text-decoration:underline}
       <span>Authentication</span><span>Agents / multi-agent</span><span>Fine-tuning</span><span>Multiple LLMs</span>
       <span>Recency / version filtering</span><span>K8s / Docker deploy infra</span><span>Multiple vector DBs</span><span>Message queues / Celery</span><span>Custom embedding training</span>
     </div>
+  </div>
+</section>
+
+<!-- COURSES -->
+<section class="reveal" id="courses">
+  <div class="sec-label">Learning tracks behind this</div>
+  <h2>The courses that power this project.</h2>
+  <p class="intro">OpsRAG sits on top of a stack of interactive courses built from first principles — same design language, same 15-beat lessons. Start with the <a class="inl" href="deep-dive.html">OpsRAG deep dive</a>, then go to the theory.</p>
+  <div class="courses">
+    <a class="course" href="https://sivaramanaiduthattikota.github.io/" target="_blank" rel="noopener">
+      <div class="kick">Front door</div><div class="ct">Portfolio</div>
+      <div class="cd">Every project and course in one place.</div><div class="go">Visit →</div>
+    </a>
+    <a class="course" href="https://sivaramanaiduthattikota.github.io/math-for-ml/" target="_blank" rel="noopener">
+      <div class="kick">Foundations</div><div class="ct">Math for ML</div>
+      <div class="cd">Linear algebra, calculus, probability — with verified NumPy.</div><div class="go">Open track →</div>
+    </a>
+    <a class="course" href="https://sivaramanaiduthattikota.github.io/math-for-ml-advanced/" target="_blank" rel="noopener">
+      <div class="kick">Advanced · 21 sessions</div><div class="ct">Math for ML · Advanced</div>
+      <div class="cd">Optimization, inference, information theory, diffusion &amp; flows.</div><div class="go">Open track →</div>
+    </a>
+    <a class="course" href="https://sivaramanaiduthattikota.github.io/ml-engineering-track/" target="_blank" rel="noopener">
+      <div class="kick">Engineering · 26 lessons</div><div class="ct">ML Engineering Track</div>
+      <div class="cd">Logistic regression → RAG — the applied path this project completes.</div><div class="go">Open track →</div>
+    </a>
   </div>
 </section>
 
