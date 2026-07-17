@@ -1,3 +1,9 @@
+# ===== Private build log — plaintext master never committed =====
+# Only the encrypted build-log.html (produced by staticrypt) is pushed.
+build-log.src.html
+.staticrypt-remember
+staticrypt.config.json
+
 # ===== Data (large + reproducible from SEDE SQL — never commit) =====
 data/
 *.csv

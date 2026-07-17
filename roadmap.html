@@ -189,6 +189,15 @@ a.inl:hover{border-bottom-color:var(--accent)}
 .course .ct{font-family:Fraunces,serif;font-size:1.15rem;font-weight:600;margin-top:6px;color:var(--ink)}
 .course .cd{font-size:.86rem;color:var(--muted);margin-top:6px}
 .course .go{margin-top:10px;font-size:.84rem;color:var(--accent);font-weight:600}
+
+/* hover-only build log button */
+.buildlog-zone{border-top:none;padding:22px 0;position:relative;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bl-hint{position:absolute;font-size:1.05rem;letter-spacing:.25em;color:var(--faint);opacity:.22;transition:opacity .3s;user-select:none}
+.buildlog-zone:hover .bl-hint,.buildlog-zone:focus-within .bl-hint{opacity:0}
+.bl-wrap{opacity:0;pointer-events:none;text-align:center;transition:opacity .35s}
+.buildlog-zone:hover .bl-wrap,.buildlog-zone:focus-within .bl-wrap{opacity:1;pointer-events:auto}
+.bl-btn{display:inline-block;font-size:1rem;padding:14px 26px}
+.bl-sub{color:var(--faint);font-size:.82rem;margin-top:12px}
 </style>
 </head>
 <body>
@@ -420,6 +429,14 @@ a.inl:hover{border-bottom-color:var(--accent)}
       <div class="kick">Engineering · 26 lessons</div><div class="ct">ML Engineering Track</div>
       <div class="cd">Logistic regression → RAG — the applied path this project completes.</div><div class="go">Open track →</div>
     </a>
+  </div>
+</section>
+
+<section class="reveal buildlog-zone">
+  <div class="bl-hint" aria-hidden="true">🔒 · · ·</div>
+  <div class="bl-wrap">
+    <a class="btn ghost bl-btn" href="build-log.html">🔒 Build Log — how it's actually being built</a>
+    <div class="bl-sub">Private build journal · opens with a password</div>
   </div>
 </section>
 
