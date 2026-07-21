@@ -7,7 +7,7 @@
 
 ---
 
-## Week 1 — Data + parsing  [IN PROGRESS]
+## Week 1 — Data + parsing  [COMPLETE ✓]
 
 - [x] Decide data source (SEDE) and write SEDE query
 - [x] Narrow tag scope to kubernetes/docker/linux/nginx (4 tags, cloud-agnostic, dropped aws/postgresql/redis) — 2026-07-20, see PROJECT-MEMORY.md §2
@@ -20,7 +20,7 @@
 - [x] Collapse to one-best-answer-per-question
 - [x] Report TRUE clean row count (after parsing, not raw CSV rows) — **34,003** (accepted≠top-voted on 2,721 / ~8%)
 - [x] Save cleaned dataset -> `data/clean/opsrag_clean.parquet`
-- [ ] git init + .gitignore (exclude data/) + first commits <- NEXT (closes Week 1)
+- [x] git repo + .gitignore (exclude data/) + commits — committed & pushed to GitHub (Week 1 closed)
 
 ## Week 2 — Embeddings + dense retrieval
 

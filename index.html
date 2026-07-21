@@ -290,7 +290,7 @@ a.inl:hover{border-bottom-color:var(--accent)}
   <p class="intro">Click a phase to expand its checklist. Status reflects the live TODO tracker — checked items are done, the highlighted item is next.</p>
 
   <div class="phase" data-open="1">
-    <div class="ph-head"><span class="ph-num">Week 1</span><div class="ph-title">Data &amp; parsing pipeline<small>34,003 Q&amp;A cleaned, filtered &amp; deduped from a 49K raw pull</small></div><span class="ph-status st-prog">Wrapping up</span></div>
+    <div class="ph-head"><span class="ph-num">Week 1</span><div class="ph-title">Data &amp; parsing pipeline<small>34,003 Q&amp;A cleaned, filtered &amp; deduped from a 49K raw pull</small></div><span class="ph-status st-done">Complete ✓</span></div>
     <div class="ph-body"><ul>
       <li class="done">Decide data source (SEDE) &amp; write the extraction query</li>
       <li class="done">Narrow tag scope to kubernetes / docker / linux / nginx <span class="deliv">→ cloud-agnostic, one coherent failure domain</span></li>
@@ -299,7 +299,7 @@ a.inl:hover{border-bottom-color:var(--accent)}
       <li class="done">Parser: load with pandas, strip HTML, drop broken code-dumps by length filter</li>
       <li class="done">Collapse to one-best-answer-per-question <span class="deliv">→ 34,003 clean; accepted≠top-voted on 2,721 (~8%)</span></li>
       <li class="done">Save cleaned dataset to <code>data/clean/opsrag_clean.parquet</code></li>
-      <li class="next">git init + .gitignore (exclude <code>data/</code>) + first commits <span class="deliv">← closes Week 1</span></li>
+      <li class="done">git repo + .gitignore (exclude <code>data/</code>) + commits <span class="deliv">→ committed &amp; pushed; Week 1 complete</span></li>
     </ul></div>
   </div>
 
