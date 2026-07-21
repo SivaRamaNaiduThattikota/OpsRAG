@@ -1,0 +1,15 @@
+# OpsRAG dependencies. Pin as the stack grows week by week.
+
+# Week 1 — data + parsing
+pandas>=2.2
+lxml>=5.0            # HTML parser backend for BeautifulSoup
+beautifulsoup4>=4.12
+pyarrow>=15.0        # parquet writer for the cleaned corpus
+
+# Week 2+ (added as each stage lands):
+# sentence-transformers   # embeddings (all-MiniLM-L6-v2)
+# chromadb                # vector store
+# rank_bm25               # sparse retrieval
+# ragas                   # eval
+# fastapi / uvicorn       # backend
+# streamlit               # frontend
