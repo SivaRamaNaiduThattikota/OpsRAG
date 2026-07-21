@@ -10,15 +10,17 @@
 ## Week 1 — Data + parsing  [IN PROGRESS]
 
 - [x] Decide data source (SEDE) and write SEDE query
-- [x] Run SEDE query, download CSV (~50,100 rows, 110MB)
-- [ ] Inspect data quality issues (HTML tags, hex dumps, multi-row fragments) <- NEXT
-- [ ] Write parser: load CSV with pandas (handle newlines-in-fields)
-- [ ] Strip HTML tags from question/answer bodies
-- [ ] Filter out broken/huge code-dump answers
-- [ ] Collapse to one-best-answer-per-question
-- [ ] Report TRUE clean row count (after parsing, not raw CSV rows)
-- [ ] Save cleaned dataset (parquet or clean CSV)
-- [ ] git init + .gitignore (exclude data/) + first commits
+- [x] Narrow tag scope to kubernetes/docker/linux/nginx (4 tags, cloud-agnostic, dropped aws/postgresql/redis) — 2026-07-20, see PROJECT-MEMORY.md §2
+- [x] Re-run SEDE query with the narrowed 4-tag filter, download CSV to this machine's `data/raw/` — 49,261 rows / 34,091 unique questions (linux 25670, docker 16365, k8s 5230, nginx 4046; 0 rows missing all 4 tags)
+- [x] Inspect data quality issues (HTML tags, hex dumps, multi-row fragments) — confirmed present (newline-split records, ELF/hex dumps)
+- [x] Install `lxml` + `pyarrow` on this machine; pin all deps in `requirements.txt`
+- [x] Write parser: load CSV with pandas (handle newlines-in-fields)
+- [x] Strip HTML tags from question/answer bodies
+- [x] Filter out broken/huge code-dump answers (dropped 142 by length filter)
+- [x] Collapse to one-best-answer-per-question
+- [x] Report TRUE clean row count (after parsing, not raw CSV rows) — **34,003** (accepted≠top-voted on 2,721 / ~8%)
+- [x] Save cleaned dataset -> `data/clean/opsrag_clean.parquet`
+- [ ] git init + .gitignore (exclude data/) + first commits <- NEXT (closes Week 1)
 
 ## Week 2 — Embeddings + dense retrieval
 
@@ -75,4 +77,9 @@
 - [DATA] Some answers contain raw HTML + binary hex dumps (e.g. ELF dump around
   raw-row 669-684) that split one record across many CSV rows. Parser must handle
   newlines-in-fields and strip/filter these. True clean count TBD after parsing.
-- Raw CSV is 110MB / ~50,100 rows. Do NOT commit to git.
+- Raw CSV target ~50K rows (narrowed 4-tag query) / do NOT commit to git. Old
+  110MB/50,100-row pull lived on the work laptop under the pre-narrowing 7-tag
+  query — treat as superseded, not a starting point.
+- [DECISION POINT — v2, do not decide yet] At the 500K rescale, reopen tag breadth
+  (CI/CD, monitoring, IaC, other datastores) using real per-tag volume data from the
+  50K run, not guesswork. See PROJECT-MEMORY.md §2.

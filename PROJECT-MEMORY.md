@@ -31,8 +31,8 @@ two different ML paradigms — CV + NLP/RAG.
 | Approach | RAG, NOT fine-tuning | The model already knows DevOps; the gap is retrieval, not knowledge |
 | Domain | DevOps / infrastructure | Universally understood, matches ML Engineer JD, no domain expertise needed |
 | Data source | Stack Exchange Data Explorer (SEDE) | Zero setup, free, exports clean CSV, ~50K row cap suits the plan |
-| Data scale | Start 50K subset, scale to ~500K later | 16GB RAM can't hold full dump; prove pipeline first |
-| Tags in scope | kubernetes, docker, linux, nginx, postgresql, redis, amazon-web-services | Core DevOps surface area |
+| Data scale | Start 50K subset, scale to ~500K later | 16GB RAM can't hold full dump; prove pipeline first. Tag breadth (below) gets reopened at the 500K rescale, not before — decide with real volume data, not in advance |
+| Tags in scope | kubernetes, docker, linux, nginx (4 tags, narrowed from an earlier 7) | Re-examined 2026-07-20 — narrowed to one coherent container/orchestration failure domain instead of 7 unrelated tools. With only a 50K raw cap (thinner still after quality filters), splitting across postgresql/redis/aws-service topics that share almost no vocabulary would dilute retrieval-quality comparisons (dense vs BM25 vs hybrid only look meaningful when near-matches genuinely compete). Cloud-agnostic on purpose — k8s/docker skills transfer across AWS/Azure/GCP shops, so the demo isn't betting on one target company profile. Interview framing: "scoped deliberately to the highest-velocity failure domain in modern infra so retrieval depth (hybrid + rerank + RAGAS eval) could be pushed further, rather than spread thin." CI/CD, monitoring, and IaC breadth deferred to a documented v2 decision (see TODO.md), not folded in now |
 | LLM | Qwen2.5-1.5B, run LOCALLY on CPU | Strong instruction-following for size; HF API as backup only (rate limits) |
 | Vector store | ChromaDB | Local, free, simple |
 | Embeddings | sentence-transformers/all-MiniLM-L6-v2 | Free, fast, runs locally |
@@ -109,9 +109,7 @@ WHERE q.PostTypeId = 1 AND a.PostTypeId = 2
   AND q.Score >= 5 AND a.Score >= 3
   AND q.ClosedDate IS NULL
   AND (q.Tags LIKE '%<kubernetes>%' OR q.Tags LIKE '%<docker>%'
-    OR q.Tags LIKE '%<linux>%' OR q.Tags LIKE '%<nginx>%'
-    OR q.Tags LIKE '%<postgresql>%' OR q.Tags LIKE '%<redis>%'
-    OR q.Tags LIKE '%<amazon-web-services>%')
+    OR q.Tags LIKE '%<linux>%' OR q.Tags LIKE '%<nginx>%')
   AND (q.AcceptedAnswerId = a.Id OR a.Score >= 10)
 ORDER BY q.Score DESC;
 ```
@@ -173,4 +171,7 @@ Concept-first before building each component. SRN understands WHY each piece exi
 ## 10. Status log
 
 - [DECIDED] All architecture + stack decisions locked.
-- [NEXT] Week 1: run SEDE query, download CSV, report row count, then write Python parser.
+- [DONE] Week 1 tag scope narrowed 7 → 4 (kubernetes/docker/linux/nginx), 2026-07-20.
+- [DONE] Week 1 data pipeline (2026-07-21, this machine): re-pulled 4-tag CSV = 49,261 rows / 34,091 unique Q; parser produced **34,003 clean records** -> `data/clean/opsrag_clean.parquet`. Accepted≠top-voted on 2,721 (~8%). Deps pinned in `requirements.txt` (lxml, pyarrow added). Old 50,100-row/7-tag work-laptop pull superseded.
+- [DECIDED 2026-07-21] Keep 34,003 — do NOT raise `TOP` to chase 50K. Verified the query does NOT hit the 50K cap: min QuestionScore in the pull is 5 (= the `q.Score>=5` filter floor, 4,665 rows sit there), so 49,261 is the ENTIRE filtered universe. Raising `TOP 50000`→`70000` returns the identical rows (and SEDE caps exports at 50K anyway). The only ways to get more are (a) lower quality thresholds — rejected, poisons the corpus and contradicts the "quality-capped retrieval" thesis, or (b) broaden tags — that's the v2/500K decision, not now. 34K high-signal docs is the right corpus for the demo.
+- [NEXT] git init + .gitignore (data/ excluded) + first commits to close Week 1, then Week 2 (embeddings + ChromaDB).

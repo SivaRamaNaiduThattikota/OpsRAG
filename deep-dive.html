@@ -261,7 +261,7 @@ Think of a brilliant but <strong>forgetful senior engineer</strong> sitting next
 <!-- 5 -->
 <h2 id="b5"><span class="bn">05</span>Cost &amp; latency</h2>
 <div class="callout c-why"><span class="tag">Computational &amp; memory cost</span>
-<strong>Offline (build once):</strong> embedding ~50K docs is a one-time GPU/CPU batch; the ChromaDB index of 50K × 384-dim float32 vectors is only ~<strong>75&nbsp;MB</strong> — trivially fits in RAM. <strong>Online (per query):</strong> the latency budget is the whole game (target &lt; 2&nbsp;s). Dense search over 50K vectors is milliseconds (approximate-NN). BM25 is milliseconds. The <strong>two real costs</strong> are (a) the cross-encoder rerank — 20 forward passes, so cap candidates at 20, not 200 — and (b) the LLM generation on CPU, which dominates. That's why the design keeps the model small (Qwen2.5-1.5B), the context tight (top-5, not top-50), and the reranker input bounded. Every "just retrieve more" instinct is a latency bill.</div>
+<strong>Offline (build once):</strong> embedding ~34K docs is a one-time GPU/CPU batch; the ChromaDB index of 34K × 384-dim float32 vectors is only ~<strong>52&nbsp;MB</strong> — trivially fits in RAM. <strong>Online (per query):</strong> the latency budget is the whole game (target &lt; 2&nbsp;s). Dense search over 34K vectors is milliseconds (approximate-NN). BM25 is milliseconds. The <strong>two real costs</strong> are (a) the cross-encoder rerank — 20 forward passes, so cap candidates at 20, not 200 — and (b) the LLM generation on CPU, which dominates. That's why the design keeps the model small (Qwen2.5-1.5B), the context tight (top-5, not top-50), and the reranker input bounded. Every "just retrieve more" instinct is a latency bill.</div>
 
 <!-- 6 -->
 <h2 id="b6"><span class="bn">06</span>The pipeline, from scratch</h2>
@@ -310,7 +310,7 @@ Cosine cleanly separates on-topic (0.995) from off-topic (0.316). BM25 hands rar
 <p>View one — the <strong>retrieval funnel</strong>: a huge corpus narrowed to a single grounded answer, each stage cheaper-per-item than the last.</p>
 <div class="funnel">
   <div class="stage" style="width:100%">
-    <div class="bar" style="width:100%">~50,000 filtered Q&amp;A</div>
+    <div class="bar" style="width:100%">34,003 filtered Q&amp;A</div>
     <div class="fstep">↓ hybrid retrieval (dense + BM25)</div>
     <div class="bar" style="width:52%">top 20 candidates</div>
     <div class="fstep">↓ cross-encoder rerank</div>
@@ -329,7 +329,7 @@ Cosine cleanly separates on-topic (0.995) from off-topic (0.316). BM25 hands rar
   <li><strong>Duplicate questions.</strong> Stack Overflow has many near-duplicates; without dedup the top-5 can be five copies of one answer, wasting the context window.</li>
   <li><strong>Giant code / binary dumps.</strong> Some answers embed hex/ELF dumps that split a record across CSV rows and blow up token counts — filtered out at parse time.</li>
   <li><strong>Outdated but highly-upvoted answers.</strong> A 2015 fix can outrank a current one. Cut from scope here (version filtering needs domain judgment) but flagged as a known limitation — the honest engineering answer.</li>
-  <li><strong>Query in the corpus's blind spot.</strong> Ask about a tag you didn't ingest and retrieval returns weak matches; scope is explicitly the seven core DevOps tags.</li>
+  <li><strong>Query in the corpus's blind spot.</strong> Ask about a tag you didn't ingest and retrieval returns weak matches; scope is explicitly kubernetes / docker / linux / nginx, a deliberately narrow container-orchestration domain — not general DevOps.</li>
 </ul>
 
 <!-- 10 -->
@@ -396,7 +396,7 @@ Cosine cleanly separates on-topic (0.995) from off-topic (0.316). BM25 hands rar
   <ul>
     <li><strong>Retrieve then generate</strong> — non-parametric memory you can update and cite.</li>
     <li><strong>Hybrid + rerank</strong> — meaning (cosine) and exact tokens (BM25), fused, then precision-reranked.</li>
-    <li><strong>Wide-and-cheap → narrow-and-precise</strong> — 50K → 20 → 5 → 1, cost rising as the set shrinks.</li>
+    <li><strong>Wide-and-cheap → narrow-and-precise</strong> — 34K → 20 → 5 → 1, cost rising as the set shrinks.</li>
     <li><strong>Corpus quality caps everything</strong> — filter on community signal before indexing; ground and abstain at generation.</li>
   </ul>
   <div class="cc-hook"><b>The single hook:</b> OpsRAG is a forgetful senior engineer with a perfectly-indexed binder — it doesn't memorize the fix, it finds the trusted page and explains it, in under two seconds.</div>

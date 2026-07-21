@@ -221,7 +221,7 @@ a.inl:hover{border-bottom-color:var(--accent)}
     <p class="lede reveal">OpsRAG is a production-grade RAG system that finds the most relevant, community-validated DevOps solution from a large Stack&nbsp;Overflow corpus and returns a grounded answer in under two seconds — hybrid retrieval, a cross-encoder reranker, and a local LLM answering strictly from context.</p>
     <div class="hero-meta reveal">
       <span class="chip"><b>5-week</b> plan · ~2 hrs/day</span>
-      <span class="chip"><b>~50K</b> filtered DevOps Q&amp;A</span>
+      <span class="chip"><b>34K</b> filtered DevOps Q&amp;A</span>
       <span class="chip">Hybrid + rerank retrieval</span>
       <span class="chip">RAGAS-evaluated</span>
       <span class="chip">Live on HF&nbsp;Spaces</span>
@@ -263,7 +263,7 @@ a.inl:hover{border-bottom-color:var(--accent)}
   <div class="arch">
     <div class="flow off">
       <h3><span class="dot"></span>Offline — build once<small>batch</small></h3>
-      <div class="step"><span class="n">1</span><b>Stack Overflow export</b> — <em>SEDE pull, ~50K DevOps Q&amp;A (k8s, docker, linux, nginx, postgres, redis, AWS)</em></div>
+      <div class="step"><span class="n">1</span><b>Stack Overflow export</b> — <em>SEDE pull, ~50K DevOps Q&amp;A (kubernetes, docker, linux, nginx — cloud-agnostic)</em></div>
       <div class="arrow">↓</div>
       <div class="step"><span class="n">2</span><b>Parse + quality filter</b> — <em>strip HTML, drop code-dumps, one best answer per question</em></div>
       <div class="arrow">↓</div>
@@ -290,15 +290,16 @@ a.inl:hover{border-bottom-color:var(--accent)}
   <p class="intro">Click a phase to expand its checklist. Status reflects the live TODO tracker — checked items are done, the highlighted item is next.</p>
 
   <div class="phase" data-open="1">
-    <div class="ph-head"><span class="ph-num">Week 1</span><div class="ph-title">Data &amp; parsing pipeline<small>~50K Q&amp;A cleaned, filtered, and chunked</small></div><span class="ph-status st-prog">In progress</span></div>
+    <div class="ph-head"><span class="ph-num">Week 1</span><div class="ph-title">Data &amp; parsing pipeline<small>34,003 Q&amp;A cleaned, filtered &amp; deduped from a 49K raw pull</small></div><span class="ph-status st-prog">Wrapping up</span></div>
     <div class="ph-body"><ul>
       <li class="done">Decide data source (SEDE) &amp; write the extraction query</li>
-      <li class="done">Run SEDE query, download CSV <span class="deliv">→ 50,100 rows · 110 MB</span></li>
-      <li class="next">Inspect data-quality issues — HTML tags, hex/binary dumps, multi-row fragments <span class="deliv">← next</span></li>
-      <li>Write parser: load CSV with pandas (handle newlines-in-fields)</li>
-      <li>Strip HTML from question/answer bodies; drop broken code-dumps</li>
-      <li>Collapse to one-best-answer-per-question; report true clean count</li>
-      <li>Save cleaned dataset (parquet); git init + .gitignore (exclude <code>data/</code>)</li>
+      <li class="done">Narrow tag scope to kubernetes / docker / linux / nginx <span class="deliv">→ cloud-agnostic, one coherent failure domain</span></li>
+      <li class="done">Run SEDE query, download CSV <span class="deliv">→ 49,261 rows / 34,091 unique questions</span></li>
+      <li class="done">Inspect data-quality issues — HTML tags, hex/binary dumps, multi-row fragments</li>
+      <li class="done">Parser: load with pandas, strip HTML, drop broken code-dumps by length filter</li>
+      <li class="done">Collapse to one-best-answer-per-question <span class="deliv">→ 34,003 clean; accepted≠top-voted on 2,721 (~8%)</span></li>
+      <li class="done">Save cleaned dataset to <code>data/clean/opsrag_clean.parquet</code></li>
+      <li class="next">git init + .gitignore (exclude <code>data/</code>) + first commits <span class="deliv">← closes Week 1</span></li>
     </ul></div>
   </div>
 
@@ -400,7 +401,7 @@ a.inl:hover{border-bottom-color:var(--accent)}
     <div class="metric"><div class="m-name">Answer Faithfulness</div><div class="m-val">—</div><div class="m-tgt">RAGAS</div></div>
     <div class="metric"><div class="m-name">Answer Relevancy</div><div class="m-val">—</div><div class="m-tgt">RAGAS</div></div>
     <div class="metric"><div class="m-name">Latency p50 / p95</div><div class="m-val">—</div><div class="m-tgt">target &lt; 2s</div></div>
-    <div class="metric"><div class="m-name">Corpus size</div><div class="m-val">~50K</div><div class="m-tgt">docs indexed</div></div>
+    <div class="metric"><div class="m-name">Corpus size</div><div class="m-val">34,003</div><div class="m-tgt">clean docs</div></div>
     <div class="metric"><div class="m-name">Chunking comparison</div><div class="m-val">—</div><div class="m-tgt">strategy A vs B</div></div>
   </div>
 </section>
