@@ -124,10 +124,15 @@ one-best-answer-per-question in the Python parsing step (clearer + testable ther
 ```
 OpsRAG/
 ├── data/
-│   └── raw/
-│       └── stackoverflow_devops.csv
+│   ├── raw/
+│   │   └── stackoverflow_devops.csv     # gitignored (large + reproducible)
+│   └── clean/
+│       └── opsrag_clean.parquet         # gitignored; 34,003 records
 ├── src/
+│   ├── fetch_data.sql                   # the SEDE query (reproducibility path)
+│   └── parse_data.py                    # clean/filter/dedupe -> parquet
 ├── notebooks/
+├── requirements.txt
 ├── PROJECT-MEMORY.md
 ├── README.md
 └── .gitignore        # contains: data/   (never commit raw data — large + reproducible)
@@ -174,4 +179,6 @@ Concept-first before building each component. SRN understands WHY each piece exi
 - [DONE] Week 1 tag scope narrowed 7 → 4 (kubernetes/docker/linux/nginx), 2026-07-20.
 - [DONE] Week 1 data pipeline (2026-07-21, this machine): re-pulled 4-tag CSV = 49,261 rows / 34,091 unique Q; parser produced **34,003 clean records** -> `data/clean/opsrag_clean.parquet`. Accepted≠top-voted on 2,721 (~8%). Deps pinned in `requirements.txt` (lxml, pyarrow added). Old 50,100-row/7-tag work-laptop pull superseded.
 - [DECIDED 2026-07-21] Keep 34,003 — do NOT raise `TOP` to chase 50K. Verified the query does NOT hit the 50K cap: min QuestionScore in the pull is 5 (= the `q.Score>=5` filter floor, 4,665 rows sit there), so 49,261 is the ENTIRE filtered universe. Raising `TOP 50000`→`70000` returns the identical rows (and SEDE caps exports at 50K anyway). The only ways to get more are (a) lower quality thresholds — rejected, poisons the corpus and contradicts the "quality-capped retrieval" thesis, or (b) broaden tags — that's the v2/500K decision, not now. 34K high-signal docs is the right corpus for the demo.
-- [NEXT] git init + .gitignore (data/ excluded) + first commits to close Week 1, then Week 2 (embeddings + ChromaDB).
+- [DONE] Week 1 closed: committed + pushed to GitHub (data stays local, encrypted build log deployed).
+- [DONE 2026-07-21] Week 1 polish: parser now keeps `AnswerId` + `QuestionTitle` (clean parquet = QuestionId, AnswerId, QuestionTitle, q_text, a_text, Tags, QuestionScore, AnswerScore, IsAccepted, a_len) so RAG can cite `stackoverflow.com/a/{AnswerId}`; added `src/fetch_data.sql`; fixed notebook's hard-coded absolute path to relative. NOTE: scrubbing the old work-machine path from git history (force-push) is a separate step — confirm before rewriting public history.
+- [NEXT] Week 2 — embeddings (all-MiniLM-L6-v2) + ChromaDB + first dense retrieval, concept-first.

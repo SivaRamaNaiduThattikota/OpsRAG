@@ -70,7 +70,10 @@ def main():
     diff = (merged["AnswerId"] != merged["AnswerId_alt"]).sum()
     print(f"[compare] questions where the two rules differ: {diff:,}")
 
-    keep = best[["QuestionId", "q_text", "a_text", "Tags",
+    # Keep QuestionId + AnswerId so the RAG layer can cite the exact Stack Overflow
+    # source: stackoverflow.com/q/{QuestionId} and stackoverflow.com/a/{AnswerId}.
+    # QuestionTitle stays as its own column for clean result display.
+    keep = best[["QuestionId", "AnswerId", "QuestionTitle", "q_text", "a_text", "Tags",
                  "QuestionScore", "AnswerScore", "IsAccepted", "a_len"]]
     os.makedirs("data/clean", exist_ok=True)
     keep.to_parquet(OUT_PATH, index=False)
